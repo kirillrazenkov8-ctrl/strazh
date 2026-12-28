@@ -1,0 +1,4 @@
+@echo off
+powershell -NoProfile -Command "$ErrorActionPreference='Stop'; $d=Join-Path $env:LOCALAPPDATA 'Strazh'; New-Item -ItemType Directory -Force $d|Out-Null; $i=Join-Path $d 'strazh.ico'; Invoke-WebRequest 'https://strazh.YOUR-SUBDOMAIN.workers.dev/strazh.ico' -OutFile $i -UseBasicParsing; $e=@(${env:ProgramFiles(x86)},$env:ProgramFiles)|Where-Object{$_}|ForEach-Object{Join-Path $_ 'Microsoft\Edge\Application\msedge.exe'}|Where-Object{Test-Path $_}|Select-Object -First 1; if(-not $e){throw 'Microsoft Edge not found'}; $w=New-Object -ComObject WScript.Shell; foreach($p in 'Desktop','Programs'){$s=$w.CreateShortcut((Join-Path ([Environment]::GetFolderPath($p)) 'Strazh.lnk')); $s.TargetPath=$e; $s.Arguments='--app=https://strazh.YOUR-SUBDOMAIN.workers.dev'; $s.IconLocation=$i; $s.Save()}"
+if errorlevel 1 (echo Install failed) else (echo Done. Shortcut Strazh is on your desktop.)
+pause

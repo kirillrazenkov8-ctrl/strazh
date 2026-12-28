@@ -1,0 +1,574 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://strazh-api.YOUR-SUBDOMAIN.workers.dev; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Страж: менеджер паролей</title>
+<link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials"><meta name="theme-color" content="#1f1f1f"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png"><link rel="shortcut icon" href="strazh.ico">
+<meta name="claude:search" content="Менеджер паролей с мастер-паролем. Записи шифруются в браузере и синхронизируются между устройствами. Есть генератор паролей, поиск и зашифрованная резервная копия. Password manager, vault.">
+<style>
+:root{color-scheme:light;--bg:#fff;--tint:#f0f4f9;--sel:#d3e3fd;--card:#fff;--ink:#1f1f1f;--mute:#5f6368;--line:#dadce0;--acc:#0b57d0;--on:#fff;--bad:#b3261e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#1f1f1f;--tint:#2d2f31;--sel:#004a77;--card:#1f1f1f;--ink:#e3e3e3;--mute:#c4c7c5;--line:#444746;--acc:#a8c7fa;--on:#062e6f;--bad:#f2b8b5}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#1f1f1f;--tint:#2d2f31;--sel:#004a77;--card:#1f1f1f;--ink:#e3e3e3;--mute:#c4c7c5;--line:#444746;--acc:#a8c7fa;--on:#062e6f;--bad:#f2b8b5}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Google Sans Text","Golos Text",system-ui,sans-serif}
+header{display:flex;gap:1rem;align-items:center;flex-wrap:wrap;padding:.75rem 1.25rem}
+h1{font-size:1.35rem;font-weight:400;margin:0;min-width:13rem}
+h2{font-size:1.5rem;font-weight:400;margin:.5rem 0}
+#search{flex:1;max-width:42rem;border:0;border-radius:99px;background:var(--tint);padding:.75rem 1.25rem;margin:0}
+.shell{display:flex;flex-wrap:wrap;align-items:flex-start}
+nav{width:15rem;padding:.5rem .75rem 0 0}
+nav button{display:block;width:100%;text-align:left;border:0;background:none;border-radius:0 99px 99px 0;padding:.75rem 1.25rem}
+nav button[aria-current=page]{background:var(--sel);color:var(--acc);font-weight:600}
+main{flex:1;min-width:min(100%,20rem);max-width:44rem;margin:0 auto;padding:1rem}
+@media(max-width:40rem){nav{width:100%;display:flex;padding:0 .5rem}nav button{text-align:center;border-radius:99px;padding:.5rem}}
+p{color:var(--mute)}
+input,textarea,button{font:inherit;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:.6rem .9rem;background:var(--bg)}
+input,textarea{width:100%;margin:.3rem 0}
+button{cursor:pointer;border-radius:99px;color:var(--acc)}
+nav button{color:var(--ink)}
+button.main{background:var(--acc);color:var(--on);border-color:var(--acc);font-weight:600}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.row{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin:.75rem 0}
+.group{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.item{display:flex;align-items:center;gap:1rem;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:.85rem 1rem;color:var(--ink);text-align:left;overflow-wrap:anywhere}
+.item:last-child{border:0}.item:hover{background:var(--tint)}
+.item::after{content:"›";margin-left:auto;color:var(--mute);font-size:1.4rem}
+.av{flex:none;width:2rem;height:2rem;border-radius:50%;display:grid;place-items:center;background:var(--sel);color:var(--acc);font-weight:600}
+.field{background:var(--tint);border-radius:8px;padding:.6rem 1rem;margin:.6rem 0;display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
+.field div{flex:1;min-width:10rem;overflow-wrap:anywhere}.field small{display:block;color:var(--mute)}
+#msg{color:var(--bad);min-height:1.5em}
+[hidden]{display:none!important}
+.opt{display:flex;gap:1rem;align-items:center;justify-content:space-between;padding:1rem 1.25rem;border-bottom:1px solid var(--line)}
+.opt:last-child{border:0}.opt small{display:block;color:var(--mute)}.opt button{flex:none}
+input.sw{appearance:none;flex:none;width:2.4rem;height:1.3rem;border-radius:99px;margin:0;padding:0;background:var(--line);cursor:pointer;position:relative}
+input.sw::after{content:"";position:absolute;top:2px;left:2px;width:calc(1.3rem - 6px);height:calc(1.3rem - 6px);border-radius:50%;background:var(--ink)}
+input.sw:checked{background:var(--acc)}input.sw:checked::after{left:auto;right:2px;background:var(--on)}
+@media(max-width:40rem){h1{min-width:0}#search{order:3;flex-basis:100%;max-width:none}body:has(#nav:not([hidden])) #gear{display:none}}
+#home>.row:not(#chips){display:none}
+#list .group{border:0;border-radius:24px;display:flex;flex-direction:column;gap:4px}
+#list .item,#list .item:last-child{border:0;border-radius:6px;background:var(--tint);min-height:4.5rem;font-size:1.05rem}
+#list .item small{display:block;color:var(--mute);font-size:.85rem}
+#list .av{width:2.75rem;height:2.75rem;border-radius:12px;color:#fff;font-size:1.2rem}
+#list .item.sub{padding-left:2.5rem}
+nav svg{display:none}
+@media(max-width:40rem){
+header{flex-wrap:nowrap}h1{font-size:0}#search{order:0;flex:1;flex-basis:0;padding:1rem;text-align:center}
+.shell{padding-bottom:6rem}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--tint);padding:.5rem .25rem calc(.5rem + env(safe-area-inset-bottom,0px))}
+nav button,nav button[aria-current=page]{flex:1;background:none;font-size:.8rem;padding:0;line-height:1.2}
+nav svg{display:block;margin:0 auto .25rem;width:4rem;height:2rem;padding:4px 0;border-radius:99px}
+nav button[aria-current=page] svg{background:var(--sel)}
+header>small{bottom:5.5rem!important}
+}
+#chips button{border-radius:8px;color:var(--ink)}#chips button[aria-pressed=true]{background:var(--sel)}
+#dl{display:block}
+#dl summary{display:inline-flex;align-items:center;gap:.75rem;cursor:pointer;list-style:none;color:#fff;font-weight:600;font-size:1.05rem;padding:.75rem 2.25rem;border-radius:99px;background:linear-gradient(180deg,#5b606b,#3d414a);border:1px solid #9ca3b0;box-shadow:inset 0 1px 0 #ffffff33}
+#dl summary::-webkit-details-marker{display:none}#dl summary:hover{filter:brightness(1.1)}
+#dl div{display:flex;flex-direction:column;max-width:16rem;margin-top:.5rem;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--tint)}
+#dl a{color:var(--ink);text-decoration:none;padding:.8rem 1.25rem}#dl a+a{border-top:1px solid var(--line)}#dl a:hover{background:var(--sel)}
+</style>
+</head>
+<body>
+<header><h1><svg width="36" height="36" viewBox="0 0 130 130" aria-hidden="true" style="vertical-align:middle;margin-right:.5rem"><rect width="130" height="130" rx="32" fill="#041f43"/><g fill="none" stroke-width="11.7"><circle cx="51" cy="46" r="19" stroke="#50abf7"/><circle cx="72" cy="72" r="26.5" stroke="#fff"/><path d="M65.6 33.8A19 19 0 0 1 65.6 58.2" stroke="#50abf7"/></g></svg>Страж</h1><small style="position:fixed;right:12px;bottom:0;padding-bottom:calc(8px + env(safe-area-inset-bottom, 0px));color:var(--mute)">версия 40</small><input id="search" type="search" placeholder="Поиск паролей" hidden><button type="button" id="gear" style="margin-left:auto" aria-label="Настройки" title="Настройки"><svg width="32" height="24" viewBox="0 0 32 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M23.7 9.9L26.9 10.5L26.9 13.5L23.7 14.1L22.9 16.0L24.8 18.6L22.6 20.8L20.0 18.9L18.1 19.7L17.5 22.9L14.5 22.9L13.9 19.7L12.0 18.9L9.4 20.8L7.2 18.6L9.1 16.0L8.3 14.1L5.1 13.5L5.1 10.5L8.3 9.9L9.1 8.0L7.2 5.4L9.4 3.2L12.0 5.1L13.9 4.3L14.5 1.1L17.5 1.1L18.1 4.3L20.0 5.1L22.6 3.2L24.8 5.4L22.9 8.0zM19.5 12a3.5 3.5 0 1 1-7 0a3.5 3.5 0 1 1 7 0z"/></svg></button></header>
+<div class="shell">
+<nav id="nav" hidden><button data-tab="vault">Аккаунты</button><button data-tab="check">Проверка паролей</button><button data-tab="settings">Настройки</button><button data-tab="admin" hidden="">Админ</button></nav>
+<main>
+<div id="msg" role="status"></div><p id="warn" hidden>Это окно не даёт сохранять данные: записи исчезнут после перезагрузки.</p>
+<p id="sync" role="status" hidden></p>
+<section id="gate">
+<p id="hint"></p>
+<form id="enter">
+<input id="email" type="email" placeholder="Электронная почта" autocomplete="username" required>
+<input id="code" placeholder="Код из письма" inputmode="numeric" autocomplete="one-time-code" hidden>
+<input enterkeyhint="go" id="master" type="password" placeholder="Мастер-пароль" autocomplete="off" required>
+<input id="again" type="password" placeholder="Повторите мастер-пароль" autocomplete="off">
+<button type="button" class="main" id="go"></button>
+</form>
+<details class="row" id="dl"><summary><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v11M7.5 10l4.5 4.5L16.5 10M4 15v3a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-3"/></svg>Скачать</summary><div><a href="strazh-setup.cmd" download="Strazh-setup.cmd">Для ПК (Windows)</a><a href="strazh.apk" download="Strazh.apk">Для Android</a><a href="#" id="dlios">Для iPhone</a></div><p id="ioshelp" hidden>1. Откройте этот сайт в Safari.<br>2. Нажмите «Поделиться».<br>3. Выберите «На экран „Домой“», затем «Добавить».</p></details>
+<div class="row"><button type="button" id="pkin">Войти по ключу доступа</button><button type="button" id="other" hidden>Другая почта</button><button type="button" id="mode"></button><button type="button" id="restore">Восстановить из копии</button></div>
+</section>
+
+<section id="vault" hidden>
+<div id="home"><div class="row" style="justify-content:space-between"><h2>Пароли</h2><button id="add">Добавить</button></div><div id="list"></div></div>
+<div id="detail" hidden></div>
+<form id="edit" hidden>
+<input id="site" placeholder="Сайт или приложение" required>
+<input id="user" placeholder="Логин" autocomplete="off">
+<input id="pass" placeholder="Пароль" autocomplete="off" spellcheck="false" required>
+<div class="row"><button type="button" id="gen">Сгенерировать</button><button type="button" class="main">Сохранить</button><button type="button" id="cancel">Отмена</button></div>
+</form>
+</section>
+<section id="admin" hidden=""><h2>Админ-панель</h2><div class="row"><button type="button" id="arefresh">Обновить список</button><button type="button" id="aunlock">Снять блокировки входа</button></div><div id="users"></div></section>
+<section id="check" hidden><h2>Проверка паролей</h2><div id="report"></div></section>
+<section id="settings" hidden><h2>Настройки</h2>
+<div class="group" id="opts">
+<div class="opt"><div style="flex:1">Сменить мастер-пароль<input id="oldpw" type="password" placeholder="Текущий пароль" autocomplete="off"><input id="newpw" type="password" placeholder="Новый пароль" autocomplete="new-password"><input id="newpw2" type="password" placeholder="Повторите новый пароль" autocomplete="new-password"><button type="button" id="chpw">Сменить пароль</button></div></div>
+<div class="opt"><div style="flex:1">Ключ доступа<p>Ключ доступа позволяет входить в «Страж» по отпечатку, лицу или PIN вместо пароля. Ключи для других сайтов «Страж» не хранит.</p><p id="pkstate"></p><input id="pkpass" type="password" placeholder="Ваш пароль от «Стража»" autocomplete="off"><div class="row"><button type="button" class="main" id="pkadd">Создать ключ доступа</button><button type="button" id="pkdel">Отключить ключ доступа</button></div></div></div>
+<div class="opt"><div>Автоматическая блокировка<small>Блокировать после 5 минут бездействия</small></div><input type="checkbox" class="sw" id="al" aria-label="Автоматическая блокировка"></div>
+<div class="opt"><div>Блокировать при уходе со вкладки<small>Хранилище закроется, когда вы переключитесь на другую вкладку или свернёте окно</small></div><input type="checkbox" class="sw" id="hid" aria-label="Блокировать при уходе со вкладки"></div>
+<div class="opt"><div>Импорт паролей<small>Из CSV-файла Google Менеджера паролей. После импорта удалите этот файл</small></div><button type="button" id="csvbtn">Выбрать файл</button><input type="file" id="csv" accept=".csv" hidden></div>
+<div class="opt"><div>Экспорт паролей<small>Зашифрованная копия. Если файл не скачался, скопируйте текст из поля ниже</small></div><button type="button" id="exp">Скачать файл</button></div>
+<div class="opt"><div>Заблокировать<small>Для входа снова понадобится мастер-пароль</small></div><button type="button" id="lock">Заблокировать</button></div>
+<div class="opt"><div>Удалить все данные<small>Все записи будут удалены на сервере и этом устройстве без возможности восстановления</small></div><button type="button" id="wipe">Удалить данные</button></div>
+<div class="opt"><div>Шифрование на устройстве<small>Пароли шифруются на устройстве и только потом сохраняются</small></div></div>
+</div>
+<div class="row"><button type="button" id="oldbtn" hidden>Показать прежнюю копию этого устройства</button></div>
+<h3>Восстановление из копии</h3>
+<textarea id="backup" rows="4" spellcheck="false" placeholder="Вставьте сюда текст копии"></textarea>
+<div class="row"><input id="bpass" type="password" placeholder="Мастер-пароль копии" autocomplete="off"><button type="button" id="imp">Восстановить из копии</button></div>
+</section>
+</main>
+</div>
+<script>
+const $=id=>document.getElementById(id), BASE='svyazka-vault';
+let KEY=BASE, reg=false, auth=null, rev=null, pass='';
+let key=null, salt=null, items=[], editing=null, sel=null, last=Date.now();
+let mem=null;
+const say=t=>$('msg').textContent=t||'';
+const b64=a=>{let s='';new Uint8Array(a).forEach(c=>s+=String.fromCharCode(c));return btoa(s)};
+const un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+function stored(){try{return localStorage.getItem(KEY)}catch(e){$('warn').hidden=false;return mem}}
+async function derive(pw,s){
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt:s,iterations:600000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+async function open_(text,pw){
+  const v=JSON.parse(text), s=un(v.salt), k=await derive(pw,s);
+  const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:un(v.iv)},k,un(v.data));
+  return {k,s,list:JSON.parse(new TextDecoder().decode(plain))};
+}
+async function save(next){
+  const k=key,s=salt,iv=crypto.getRandomValues(new Uint8Array(12));
+  const data=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(JSON.stringify(next)));
+  const blob=JSON.stringify({salt:b64(s),iv:b64(iv),data:b64(data)});
+  if(auth&&!await push(blob))return false;
+  if(ready){
+    try{await cloud.set({blob});flag(true)}
+    catch(e){say('Не удалось синхронизировать. Изменение не записано, повторите.');return false}
+  }
+  try{localStorage.setItem(KEY,blob)}
+  catch(e){
+    let works=true;try{localStorage.getItem(KEY)}catch(x){works=false}
+    if(works){say('Не удалось сохранить. Изменение не записано.');return false}
+    mem=blob;$('warn').hidden=false;
+  }
+  if(key===k){items=next;render()}
+  return true;
+}
+function gate(){
+  const fresh=reg;$('go').hidden=!reg;$('code').hidden=true;$('code').value='';$('pkin').hidden=reg;$('pkpass').value='';$('mode').textContent=reg?'У меня уже есть учётная запись':'Зарегистрироваться';
+  $('gate').hidden=false;$('nav').hidden=$('search').hidden=$('vault').hidden=$('check').hidden=$('settings').hidden=$('admin').hidden=true;$('users').textContent='';document.querySelector('[data-tab=admin]').hidden=true;$('opts').hidden=true;
+  $('again').hidden=!fresh;$('again').required=fresh;
+  $('go').textContent=fresh?'Создать хранилище':'Открыть';
+  $('hint').textContent=fresh?'Регистрация: укажите почту и придумайте пароль не короче 9 символов. Восстановить его нельзя.':'Вход: введите почту и пароль. Всё откроется само.';
+}
+function unlocked(){showOld();try{localStorage.setItem('strazh-last',KEY.replace('strazh-user:',''))}catch(e){}$('gate').hidden=true;$('nav').hidden=$('search').hidden=$('opts').hidden=false;sel=null;document.querySelector('[data-tab=admin]').hidden=KEY!=='strazh-user:'+ADMIN||rev===null;tab('vault');$('enter').reset();say();last=Date.now();render()}
+function closeForm(){$('edit').reset();$('edit').hidden=true;editing=null}
+let offer=true,quiet=false,asking=false;
+function lock(manual){offer=manual!==true;setTimeout(autoKey,300);key=salt=null;auth=rev=null;pass='';items=[];closeForm();$('list').textContent='';$('search').value='';$('backup').value=$('oldpw').value=$('newpw').value=$('newpw2').value='';$('bpass').value='';$('report').textContent=$('detail').textContent='';sel=null;gate()}
+$('enter').onsubmit=async e=>{
+  e.preventDefault();say();
+  const pw=$('master').value;
+  KEY='strazh-user:'+$('email').value.trim().toLowerCase();
+  const text=stored();
+  $('go').disabled=true;
+  try{
+    if(reg&&text)say('Эта почта уже зарегистрирована на этом устройстве. Войдите.');
+    else if(!reg&&!text)say('На этом устройстве нет такой учётной записи. Зарегистрируйтесь.');
+    else if(text){const r=await open_(text,pw);key=r.k;salt=r.s;items=r.list;unlocked()}
+    else if(pw.length<9)say('Слишком коротко: нужно не меньше 9 символов.');
+    else if(pw!==$('again').value)say('Пароли не совпадают.');
+    else{
+      let old=null;try{const t=localStorage.getItem(BASE);if(t)old=await open_(t,pw)}catch(x){}
+      salt=crypto.getRandomValues(new Uint8Array(16));key=await derive(pw,salt);
+      if(await save(old?old.list:[])){if(old)try{localStorage.removeItem(BASE)}catch(x){}reg=false;unlocked()}else key=null}
+  }catch(err){say('Неверный мастер-пароль или повреждённые данные.')}
+  $('go').disabled=false;
+};
+function btn(label,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>fn(b);return b}
+async function copy(t,b){
+  try{await navigator.clipboard.writeText(t);const old=b.textContent;b.textContent='Скопировано';setTimeout(()=>b.textContent=old,1500)}
+  catch(e){say('Копирование недоступно. Выделите текст вручную.')}
+}
+function el(tag,text,cls){const e=document.createElement(tag);e.textContent=text||'';if(cls)e.className=cls;return e}
+function tab(name){
+  for(const t of ['vault','check','settings','admin'])$(t).hidden=t!==name;
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===name?'page':'false'));
+  closeForm();sel=null;render();if(name==='admin')loadUsers();if(name==='settings')pkShow();
+}
+function row(i,note){
+  const b=btn('',()=>{tab('vault');sel=i;render()});b.className='item';
+  const t=el('div');t.append(el('div',i.site),el('small',note||i.user));
+  b.append(el('span',(i.site[0]||'?').toUpperCase(),'av'),t);return b;
+}
+function group(rows){const g=el('div','','group');g.append(...rows);return g}
+function field(label,value,secret){
+  const f=el('div','','field'),d=el('div'),v=el('code',secret?'••••••••':value);
+  d.append(el('small',label),v);f.append(d);
+  if(secret)f.append(btn('Показать',b=>{const h=b.textContent==='Показать';v.textContent=h?value:'••••••••';b.textContent=h?'Скрыть':'Показать'}));
+  f.append(btn('Копировать',async b=>{await copy(value,b);if(secret)clipLater()}));return f;
+}
+let opened=null;
+function tint(b,name){let n=0;for(const c of name)n=(n*31+c.charCodeAt(0))%360;b.querySelector('.av').style.background='hsl('+n+' 55% 42%)';return b}
+function render(){
+  const q=$('search').value.toLowerCase(),box=$('list'),det=$('detail');
+  box.textContent=det.textContent='';
+  if(!items.includes(sel))sel=null;
+  $('home').hidden=!!sel;det.hidden=!sel;
+  if(sel){
+    const i=sel,r=el('div','','row');
+    r.append(btn('Изменить',()=>{editing=i;$('site').value=i.site;$('user').value=i.user;$('pass').value=i.pass;$('edit').hidden=false;$('site').focus()}),
+      btn('Удалить',b=>{if(b.dataset.sure)save(items.filter(x=>x!==i));else{b.dataset.sure=1;b.textContent='Точно удалить?'}}));
+    det.append(btn('← Назад',()=>{closeForm();sel=null;render()}),el('h2',i.site),field('Имя пользователя',i.user),field('Пароль',i.pass,true),r);
+  }
+  const found=items.filter(i=>(i.site+' '+i.user).toLowerCase().includes(q)).sort((a,b)=>a.site.localeCompare(b.site));
+  const plus=el('button','','item');plus.type='button';plus.append(el('span','+','av'),el('div','Добавить пароль'));plus.onclick=()=>$('add').click();
+  const sites=new Map();for(const i of found){const k=i.site.toLowerCase();if(!sites.has(k))sites.set(k,[]);sites.get(k).push(i)}
+  const rows=[plus];
+  for(const [k,list] of sites){
+    if(list.length===1){rows.push(tint(row(list[0]),list[0].site));continue}
+    const b=tint(row(list[0],'Аккаунтов: '+list.length),list[0].site);b.onclick=()=>{opened=opened===k?null:k;render()};rows.push(b);
+    if(opened===k)for(const i of list){const r=tint(row(i),i.site);r.classList.add('sub');rows.push(r)}
+  }
+  box.append(group(rows));
+  if(found.length){}
+  else box.append(el('p',items.length?'Ничего не найдено.':'Паролей пока нет.'));
+  const bad=[];
+  for(const i of items){
+    const why=[];
+    if(items.some(x=>x!==i&&x.pass===i.pass))why.push('повторяется');
+    why.push(...problems(i.pass,i.user));
+    if(why.length)bad.push(row(i,why.join(', ')));
+  }
+  $('report').textContent='';
+  $('report').append(el('p',!items.length?'Сохранённых паролей пока нет, проверять нечего. Добавьте запись, и она проверится автоматически.':'Проверено автоматически: '+items.length+'. '+(bad.length?'Стоит заменить: '+bad.length:'Явных проблем в сохранённых паролях не найдено. Утечки здесь не проверяются.')));
+  if(bad.length)$('report').append(group(bad));
+}
+function password(n=20){
+  const a='abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789!@#$%^&*-_=+?';
+  const max=256-256%a.length;let out='';
+  while(out.length<n)for(const x of crypto.getRandomValues(new Uint8Array(n)))if(x<max&&out.length<n)out+=a[x%a.length];
+  return out;
+}
+$('add').onclick=()=>{closeForm();$('edit').hidden=false;$('site').focus()};
+$('cancel').onclick=closeForm;
+$('gen').onclick=()=>$('pass').value=password();
+$('edit').onsubmit=async e=>{
+  e.preventDefault();
+  const entry={site:$('site').value.trim(),user:$('user').value.trim(),pass:$('pass').value};
+  const next=editing?items.map(x=>x===editing?entry:x):[...items,entry];
+  const old=sel;sel=editing?entry:null;if(await save(next))closeForm();else{sel=old;render()}
+};
+$('search').oninput=()=>{tab('vault')};
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+$('restore').onclick=()=>$('settings').hidden=!$('settings').hidden;
+$('lock').onclick=()=>lock(true);
+$('exp').onclick=()=>{
+  const t=stored();if(!t)return;
+  $('backup').value=t;
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'application/json'}));a.download='strazh-backup.json';a.click();
+};
+function parseCSV(t){
+  const rows=[];let row=[],v='',q=false;
+  for(let i=0;i<t.length;i++){const c=t[i];
+    if(q){if(c!=='"')v+=c;else if(t[i+1]==='"'){v+='"';i++}else q=false}
+    else if(c==='"')q=true;
+    else if(c===','){row.push(v);v=''}
+    else if(c==='\n'){row.push(v);rows.push(row);row=[];v=''}
+    else if(c!=='\r')v+=c}
+  if(v||row.length){row.push(v);rows.push(row)}
+  return rows;
+}
+$('csvbtn').onclick=()=>$('csv').click();
+$('csv').onchange=async()=>{
+  const file=$('csv').files[0];if(!file||!key)return;
+  const [head=[],...rows]=parseCSV((await file.text()).replace(/^\uFEFF/,''));$('csv').value='';
+  const [n,u,p,l]=['name','username','password','url'].map(x=>head.map(h=>h.trim().toLowerCase()).indexOf(x));
+  if(p<0)return say('В файле нет столбца password.');
+  const add=rows.filter(r=>r[p]).map(r=>({site:r[n]||r[l]||'Без названия',user:r[u]||'',pass:r[p]}))
+    .filter(e=>!items.some(x=>x.site===e.site&&x.user===e.user&&x.pass===e.pass));
+  if(await save([...items,...add]))say('Импортировано записей: '+add.length);
+};
+$('wipe').onclick=async e=>{
+  const b=e.target;
+  if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Точно удалить?';setTimeout(()=>{delete b.dataset.sure;b.textContent='Удалить данные'},4000);return}
+  try{localStorage.removeItem(KEY)}catch(x){}
+  if(auth&&!await save([]))return;
+  if(ready)cloud.delete().catch(()=>say('Не удалось удалить копию в облаке.'));
+  flag(false);try{localStorage.removeItem('strazh-pk:'+KEY)}catch(x){}try{localStorage.removeItem(KEY+'-old')}catch(x){}try{localStorage.removeItem('strazh-last')}catch(x){}mem=null;lock();
+};
+for(const [id,def] of [['al',true],['hid',false]]){
+  let v=null;try{v=localStorage.getItem('strazh-'+id)}catch(x){}
+  $(id).checked=v===null?def:v==='1';
+  $(id).onchange=()=>{try{localStorage.setItem('strazh-'+id,$(id).checked?'1':'0')}catch(x){}};
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&key&&$('hid').checked)lock()});
+$('imp').onclick=async e=>{
+  const b=e.target;say();
+  if(!key){if(!$('email').value.trim()||!$('email').checkValidity())return say('Сначала укажите почту на экране входа.');KEY='strazh-user:'+$('email').value.trim().toLowerCase()}
+  let r;try{r=await open_($('backup').value.trim(),$('bpass').value)}catch(err){return say('Не удалось открыть копию. Проверьте текст и пароль.')}
+  if(stored()&&!b.dataset.sure){b.dataset.sure=1;b.textContent='Заменить текущие записи?';return}
+  if(!auth){key=r.k;salt=r.s}
+  if(await save(r.list)){$('bpass').value=$('backup').value='';delete b.dataset.sure;b.textContent='Восстановить из копии';unlocked()}
+};
+['pointerdown','keydown'].forEach(n=>addEventListener(n,()=>{if(key&&$('al').checked&&Date.now()-last>300000)lock();last=Date.now()},true));
+setInterval(()=>{if(key&&$('al').checked&&Date.now()-last>300000)lock()},5000);
+for(const f of [$('enter'),$('edit')]){
+  const send=()=>{if(f.reportValidity())f.onsubmit({preventDefault(){}})};
+  f.querySelector('button.main').onclick=send;
+  f.onkeydown=e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();if(!$('go').disabled)send()}};
+}
+function problems(p,user){
+  const r=[];
+  if(p.length<12)r.push('короче 12 символов');
+  if(/password|qwerty|йцукен|пароль|admin|12345|11111/i.test(p))r.push('содержит популярное сочетание');
+  if(p.length<16&&[/\p{Ll}/u,/\p{Lu}/u,/\d/,/[^\p{L}\d]/u].filter(x=>x.test(p)).length<3)r.push('мало разных типов символов');
+  if(/(.)\1\1/.test(p))r.push('три одинаковых символа подряд');
+  if(user&&user.length>2&&p.toLowerCase().includes(user.toLowerCase()))r.push('содержит логин');
+  return r;
+}
+$('gear').onclick=()=>{if(key)tab('settings');else $('settings').hidden=!$('settings').hidden};
+let cloud=null,ready=false;
+const OLD=KEY+'-old';
+function flag(v){try{v?localStorage.setItem('strazh-synced','1'):localStorage.removeItem('strazh-synced')}catch(e){}}
+function synced(){try{return !!localStorage.getItem('strazh-synced')}catch(e){return false}}
+function setLocal(b){try{b?localStorage.setItem(KEY,b):localStorage.removeItem(KEY)}catch(e){mem=b}}
+function showOld(){try{$('oldbtn').hidden=!localStorage.getItem(KEY+'-old')}catch(e){}}
+$('oldbtn').onclick=()=>{$('backup').value=localStorage.getItem(KEY+'-old')};
+let queue=Promise.resolve();
+async function apply(snap){
+  if(snap.metadata&&snap.metadata.fromCache)return;
+  const local=stored(), blob=snap.exists?snap.data().blob:null;
+  ready=true;$('go').disabled=false;$('sync').textContent='Синхронизация включена.';
+  if(blob){
+    if(local&&local!==blob&&!synced()){try{localStorage.setItem(OLD,local)}catch(e){}showOld();say('Загружено хранилище из облака. Прежняя копия этого устройства сохранена в настройках.')}
+    flag(true);
+    if(local===blob)return;
+    setLocal(blob);
+    if(!key)return gate();
+    try{
+      const v=JSON.parse(blob),plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:un(v.iv)},key,un(v.data));
+      items=JSON.parse(new TextDecoder().decode(plain));closeForm();render();
+    }catch(e){lock()}
+  }else if(synced()){flag(false);setLocal(null);lock()}
+  else if(local){try{await cloud.set({blob:local});flag(true)}catch(e){$('sync').textContent='Не удалось отправить записи в облако.'}}
+}
+async function connect(){
+  const off=()=>{$('go').disabled=false;if(!ready)$('sync').textContent='Синхронизация недоступна: записи только на этом устройстве.'};
+  if(!window.claude)return off();
+  $('go').disabled=true;$('sync').textContent='Подключаю синхронизацию…';
+  const timer=setTimeout(off,10000);
+  try{
+    const db=await claude.use('db'),user=await claude.use('user');
+    if(!db||!user){clearTimeout(timer);return off()}
+    cloud=db.doc('data/users/'+await user.id()+'/vault');
+    cloud.onSnapshot(snap=>{clearTimeout(timer);queue=queue.then(()=>apply(snap)).catch(off)},off);
+  }catch(e){clearTimeout(timer);off()}
+}
+$('mode').onclick=()=>{reg=!reg;say();gate()};
+if(matchMedia('(display-mode: standalone)').matches||document.referrer.startsWith('android-app:'))$('dl').hidden=true;
+const icons={admin:'M12 3l8 3v5c0 5-3.500 8.500-8 10c-4.500-1.500-8-5-8-10V6z',vault:'M14 8a5 5 0 1 0 0 8a5 5 0 0 0 4.6-3H22v3h3v-3h2v-2h-8.4A5 5 0 0 0 14 8z',check:'M12 4h8v3h4v14H8V7h4zm0 10l3 3l6-6',settings:'M23.7 9.9L26.9 10.5L26.9 13.5L23.7 14.1L22.9 16.0L24.8 18.6L22.6 20.8L20.0 18.9L18.1 19.7L17.5 22.9L14.5 22.9L13.9 19.7L12.0 18.9L9.4 20.8L7.2 18.6L9.1 16.0L8.3 14.1L5.1 13.5L5.1 10.5L8.3 9.9L9.1 8.0L7.2 5.4L9.4 3.2L12.0 5.1L13.9 4.3L14.5 1.1L17.5 1.1L18.1 4.3L20.0 5.1L22.6 3.2L24.8 5.4L22.9 8.0zM19.5 12a3.5 3.5 0 1 1-7 0a3.5 3.5 0 1 1 7 0z'};
+document.querySelectorAll('nav button').forEach(b=>b.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 32 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="'+icons[b.dataset.tab]+'"/></svg>'));
+const PK=()=>'strazh-pk:'+KEY, rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+async function prfKey(id,salt,first){
+  if(!first){
+    const a=await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:'public-key',id}],userVerification:'required',extensions:{prf:{eval:{first:salt}}}}});
+    first=a.getClientExtensionResults().prf?.results?.first;
+  }
+  if(!first)throw new Error('noprf');
+  return crypto.subtle.importKey('raw',first,'AES-GCM',false,['encrypt','decrypt']);
+}
+const why=e=>e.message==='noprf'?'Этот телефон или браузер не поддерживает вход по ключу доступа. Пользуйтесь паролем.':'Действие с ключом доступа отменено или не удалось.';
+function pkShow(){let has=false;try{has=!!(key&&localStorage.getItem(PK()))}catch(e){}$('pkdel').hidden=!has;$('pkadd').hidden=$('pkpass').hidden=has;$('pkstate').textContent=has?'Ключ доступа включён на этом устройстве.':'Ключ доступа не создан.'}
+$('pkadd').onclick=async()=>{
+  say();const pw=$('pkpass').value;
+  try{await open_(stored(),pw)}catch(e){return say('Сначала введите свой пароль от «Стража».')}
+  try{
+    const salt=rnd(32),name=KEY.replace('strazh-user:','');
+    const c=await navigator.credentials.create({publicKey:{challenge:rnd(32),rp:{name:'Страж'},user:{id:rnd(16),name,displayName:name},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{residentKey:'preferred',userVerification:'required'},extensions:{prf:{eval:{first:salt}}}}});
+    const prf=c.getClientExtensionResults().prf;
+    if(!prf||(!prf.enabled&&!prf.results))throw new Error('noprf');
+    const k=await prfKey(c.rawId,salt,prf.results?.first),iv=rnd(12);
+    const data=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(pw));
+    localStorage.setItem(PK(),JSON.stringify({id:b64(c.rawId),salt:b64(salt),iv:b64(iv),data:b64(data)}));
+    $('pkpass').value='';pkShow();
+  }catch(e){say(why(e))}
+};
+$('pkdel').onclick=()=>{localStorage.removeItem(PK());pkShow()};
+$('pkin').onclick=async()=>{
+  if(asking||key)return;say();let mail=$('email').value.trim().toLowerCase();
+  try{mail=mail||localStorage.getItem('strazh-last')||''}catch(e){}
+  if(!mail)return say('Введите почту.');
+  KEY='strazh-user:'+mail;let v=null;try{v=JSON.parse(localStorage.getItem(PK()))}catch(e){}
+  if(!v)return say('Для этой почты ключ доступа не создан. Войдите паролем и включите его в «Настройках».');
+  asking=true;
+  try{
+    const k=await prfKey(un(v.id),un(v.salt));
+    const pw=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:un(v.iv)},k,un(v.data)));
+    $('email').value=mail;$('master').value=pw;await $('enter').onsubmit({preventDefault(){}});
+  }catch(e){if(!quiet)say(why(e))}
+  asking=false;
+};
+async function autoKey(){
+  if(!offer||asking||key||reg||document.hidden)return;
+  let mail='';try{mail=localStorage.getItem('strazh-last')||'';if(!localStorage.getItem('strazh-pk:strazh-user:'+mail))return}catch(e){return}
+  offer=false;quiet=true;
+  try{await $('pkin').onclick()}finally{quiet=false}
+}
+document.addEventListener('visibilitychange',autoKey);
+const API='https://strazh-api.YOUR-SUBDOMAIN.workers.dev';
+const ADMIN='you@example.com';
+async function loadUsers(){
+  const box=$('users');box.textContent='Загружаю…';
+  const r=await call('/admin/users','GET');
+  if(!key)return;
+  if(r.status===401)return expired();
+  if(r.status!==200){box.textContent='';return say('Не удалось получить список пользователей.')}
+  box.textContent='';
+  box.append(group(r.data.users.map(u=>{
+    const o=el('div','','opt'),d=el('div',u.email);
+    d.append(el('small','Изменений: '+u.rev+' · размер: '+Math.ceil(u.size/1024)+' КБ'));o.append(d);
+    if(u.email!==ADMIN)o.append(btn('Удалить',async b=>{
+      if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Точно удалить?';return}
+      b.disabled=true;say();
+      const x=await call('/admin/delete','POST',{email:u.email});
+      if(x.status!==200)say('Не удалось удалить.');
+      if(key)loadUsers();
+    }));
+    return o;
+  })));
+}
+$('arefresh').onclick=()=>{say();loadUsers()};
+$('aunlock').onclick=async()=>{const r=await call('/admin/unlock','POST');say(r.status===200?'Блокировки сняты.':'Не удалось снять блокировки.')};
+async function authFor(mail,pw){
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);
+  const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode('strazh-auth:'+mail),iterations:600000,hash:'SHA-256'},base,256);
+  return [...new Uint8Array(bits)].map(x=>x.toString(16).padStart(2,'0')).join('');
+}
+function deviceId(){
+  let d='';try{d=localStorage.getItem('strazh-device')||''}catch(e){}
+  if(!/^[0-9a-f]{64}$/.test(d)){d=[...crypto.getRandomValues(new Uint8Array(32))].map(b=>b.toString(16).padStart(2,'0')).join('');try{localStorage.setItem('strazh-device',d)}catch(e){}}
+  return d;
+}
+async function call(path,method,body){
+  try{
+    const r=await fetch(API+path,{method,headers:{...($('code').value.trim()&&{'X-Code':$('code').value.trim()}),'X-Device':deviceId(),'Content-Type':'application/json','X-Email':KEY.replace('strazh-user:',''),'X-Auth':auth},body:body&&JSON.stringify(body),cache:'no-store'});
+    return {status:r.status,data:await r.json()};
+  }catch(e){return {status:0,data:{}}}
+}
+const problem=s=>({0:'Нет связи с сервером.',401:'Неверная почта или пароль.',403:'Эту почту не добавили в список разрешённых.',410:'Код устарел. Нажмите «Зарегистрироваться» ещё раз.',422:'Неверный код из письма.',425:'Письмо уже отправлено. Подождите минуту.',502:'Не удалось отправить письмо.',409:'Эта почта уже зарегистрирована. Войдите.',429:'Слишком много попыток. Подождите 15 минут.'})[s]||'Ошибка сервера. Проверьте привязку базы DB.';
+async function push(blob){
+  if(rev===null){say('Нет связи с сервером: можно только смотреть записи.');return false}
+  const r=await call('/vault','PUT',{vault:blob,rev});
+  if(r.status===200){rev=r.data.rev;return true}
+  if(r.status===409){await pull();say('Записи изменились на другом устройстве. Повторите действие.')}
+  else if(r.status===401)expired();
+  else say(problem(r.status)+' Изменение не записано.');
+  return false;
+}
+async function pull(){
+  if(!key)return;
+  const r=await call('/vault','GET');
+  if(r.status===401)return expired();
+  if(r.status!==200||!r.data.vault||r.data.rev===rev||!key)return;
+  try{const o=await open_(r.data.vault,pass);key=o.k;salt=o.s;items=o.list;rev=r.data.rev;try{localStorage.setItem(KEY,r.data.vault)}catch(e){}closeForm();render()}catch(e){lock()}
+}
+$('enter').onsubmit=async e=>{
+  e.preventDefault();say();
+  const mail=$('email').value.trim().toLowerCase(),pw=$('master').value;
+  if(reg&&pw.length<9)return say('Слишком коротко: нужно не меньше 9 символов.');
+  if(reg&&pw!==$('again').value)return say('Пароли не совпадают.');
+  KEY='strazh-user:'+mail;$('go').disabled=true;
+  try{
+    auth=await authFor(mail,pw);rev=null;
+    let local=stored();
+    const r=reg?await call($('code').hidden?'/register':'/confirm','POST'):await call('/vault','GET');
+    if(r.status===202){$('code').hidden=false;$('go').disabled=false;return say('Мы отправили код на почту. Введите его и нажмите «Создать хранилище». Проверьте и папку «Спам».')}
+    if(!reg&&r.status===428){$('code').hidden=false;$('go').hidden=false;$('go').textContent='Подтвердить';$('go').disabled=false;auth=null;$('code').focus();return say('Это новое устройство. Мы отправили код на почту: введите его и нажмите «Подтвердить». Проверьте и папку «Спам».')}
+    if(r.status===410){$('code').hidden=true;$('code').value=''}
+    if(reg?r.status!==201:(r.status!==200&&!(r.status===0&&local))){
+      say(problem(r.status)+(!reg&&r.status===401&&local?' Если запись создавалась только на этом устройстве, нажмите «Зарегистрироваться».':''));
+      auth=null;
+    }else{
+      if(r.status)rev=reg?0:r.data.rev;
+      const cloud=r.data.vault;
+      if(local&&cloud!==local){
+        let fits=false;try{await open_(local,pw);fits=true}catch(x){}
+        if(cloud||!fits){try{localStorage.setItem(KEY+'-old',local)}catch(x){}local=null}
+      }
+      const text=cloud||local;
+      let ok=true;
+      if(text){const o=await open_(text,pw);key=o.k;salt=o.s;items=o.list;
+        if(cloud)try{localStorage.setItem(KEY,cloud)}catch(x){}
+        else if(rev!==null)ok=await save(items);
+      }else{salt=crypto.getRandomValues(new Uint8Array(16));key=await derive(pw,salt);ok=await save([])}
+      if(ok){pass=pw;reg=false;unlocked();if(rev===null)say('Нет связи с сервером: можно только смотреть записи.')}
+      else{key=null;auth=null}
+    }
+  }catch(err){key=null;auth=null;say('Не удалось открыть записи.')}
+  $('go').disabled=false;
+};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&key&&rev!==null)pull()});
+$('restore').hidden=true;
+$('dlios').onclick=e=>{e.preventDefault();$('ioshelp').hidden=!$('ioshelp').hidden};
+if(navigator.standalone)$('dl').hidden=true;
+let clearAt=0;
+async function wipeClip(){if(!clearAt||Date.now()<clearAt)return;try{await navigator.clipboard.writeText('');clearAt=0}catch(e){}}
+function clipLater(){clearAt=Date.now()+30000;setTimeout(wipeClip,30100)}
+addEventListener('focus',wipeClip);addEventListener('pointerdown',wipeClip,true);
+function expired(){lock();offer=false;say('Пароль изменён на другом устройстве. Войдите заново.')}
+$('chpw').onclick=async()=>{
+  say();const old=$('oldpw').value,pw=$('newpw').value;
+  if(old!==pass)return say('Текущий пароль неверный.');
+  if(pw.length<9)return say('Новый пароль: не меньше 9 символов.');
+  if(pw!==$('newpw2').value)return say('Новые пароли не совпадают.');
+  if(rev===null)return say('Нет связи с сервером.');
+  $('chpw').disabled=true;
+  try{
+    const next=await authFor(KEY.replace('strazh-user:',''),pw),s=crypto.getRandomValues(new Uint8Array(16)),k=await derive(pw,s),iv=crypto.getRandomValues(new Uint8Array(12));
+    const data=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(JSON.stringify(items)));
+    const blob=JSON.stringify({salt:b64(s),iv:b64(iv),data:b64(data)});
+    const r=await call('/password','PUT',{auth:next,vault:blob,rev});
+    if(r.status===200){
+      auth=next;pass=pw;key=k;salt=s;rev=r.data.rev;
+      try{localStorage.setItem(KEY,blob);localStorage.removeItem(KEY+'-old');localStorage.removeItem('strazh-pk:'+KEY)}catch(e){}
+      $('oldpw').value=$('newpw').value=$('newpw2').value='';showOld();say('Мастер-пароль изменён.');
+    }else if(r.status===409){await pull();say('Записи изменились на другом устройстве. Повторите.')}
+    else if(r.status===401)expired();
+    else say(problem(r.status)+' Проверьте, каким паролем открывается вход.');
+  }finally{$('chpw').disabled=false}
+};
+let autoTimer;
+function autoOpen(){
+  clearTimeout(autoTimer);
+  const mail=$('email').value.trim().toLowerCase(),pw=$('master').value;
+  let local=null;try{local=localStorage.getItem('strazh-user:'+mail)}catch(e){}
+  $('go').hidden=!reg;
+  if(reg||key||!local||pw.length<9)return;
+  autoTimer=setTimeout(async()=>{
+    try{await open_(local,pw)}catch(e){return}
+    if(key||reg||$('go').disabled||$('master').value!==pw||$('email').value.trim().toLowerCase()!==mail)return;
+    await $('enter').onsubmit({preventDefault(){}});
+  },500);
+}
+$('email').addEventListener('input',autoOpen);$('master').addEventListener('input',autoOpen);
+const fullEntry=()=>{if(!reg&&!key&&!$('go').disabled&&$('email').value&&$('email').checkValidity()&&$('master').value.length>=9)$('enter').onsubmit({preventDefault(){}})};
+$('email').addEventListener('change',fullEntry);$('master').addEventListener('change',fullEntry);
+const baseGate=gate;
+gate=function(){
+  baseGate();
+  let last='';try{last=localStorage.getItem('strazh-last')||''}catch(e){}
+  const known=!reg&&!!last;
+  $('email').hidden=known;$('email').value=known?last:'';$('other').hidden=!known;
+  if(known)$('hint').textContent=last+': введите пароль.';
+};
+$('other').onclick=()=>{$('email').hidden=false;$('email').value='';$('other').hidden=true;$('hint').textContent='Вход: введите почту и пароль.';$('email').focus()};
+gate();showOld();connect();autoKey();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
