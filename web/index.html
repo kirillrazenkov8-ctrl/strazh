@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru" data-theme="dark">
+<html lang="ru">
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://strazh-api.YOUR-SUBDOMAIN.workers.dev; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
@@ -26,7 +26,7 @@ nav button[aria-current=page]{background:var(--sel);color:var(--acc);font-weight
 main{flex:1;min-width:min(100%,20rem);max-width:44rem;margin:0 auto;padding:1rem}
 @media(max-width:40rem){nav{width:100%;display:flex;padding:0 .5rem}nav button{text-align:center;border-radius:99px;padding:.5rem}}
 p{color:var(--mute)}
-input,textarea,button{font:inherit;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:.6rem .9rem;background:var(--bg)}
+input,textarea,button,select{font:inherit;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:.6rem .9rem;background:var(--bg)}
 input,textarea{width:100%;margin:.3rem 0}
 button{cursor:pointer;border-radius:99px;color:var(--acc)}
 nav button{color:var(--ink)}
@@ -73,7 +73,7 @@ header>small{bottom:5.5rem!important}
 </style>
 </head>
 <body>
-<header><h1><svg width="36" height="36" viewBox="0 0 130 130" aria-hidden="true" style="vertical-align:middle;margin-right:.5rem"><rect width="130" height="130" rx="32" fill="#041f43"/><g fill="none" stroke-width="11.7"><circle cx="51" cy="46" r="19" stroke="#50abf7"/><circle cx="72" cy="72" r="26.5" stroke="#fff"/><path d="M65.6 33.8A19 19 0 0 1 65.6 58.2" stroke="#50abf7"/></g></svg>Страж</h1><small style="position:fixed;right:12px;bottom:0;padding-bottom:calc(8px + env(safe-area-inset-bottom, 0px));color:var(--mute)">версия 40</small><input id="search" type="search" placeholder="Поиск паролей" hidden><button type="button" id="gear" style="margin-left:auto" aria-label="Настройки" title="Настройки"><svg width="32" height="24" viewBox="0 0 32 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M23.7 9.9L26.9 10.5L26.9 13.5L23.7 14.1L22.9 16.0L24.8 18.6L22.6 20.8L20.0 18.9L18.1 19.7L17.5 22.9L14.5 22.9L13.9 19.7L12.0 18.9L9.4 20.8L7.2 18.6L9.1 16.0L8.3 14.1L5.1 13.5L5.1 10.5L8.3 9.9L9.1 8.0L7.2 5.4L9.4 3.2L12.0 5.1L13.9 4.3L14.5 1.1L17.5 1.1L18.1 4.3L20.0 5.1L22.6 3.2L24.8 5.4L22.9 8.0zM19.5 12a3.5 3.5 0 1 1-7 0a3.5 3.5 0 1 1 7 0z"/></svg></button></header>
+<header><h1><svg width="36" height="36" viewBox="0 0 130 130" aria-hidden="true" style="vertical-align:middle;margin-right:.5rem"><rect width="130" height="130" rx="32" fill="#041f43"/><g fill="none" stroke-width="11.7"><circle cx="51" cy="46" r="19" stroke="#50abf7"/><circle cx="72" cy="72" r="26.5" stroke="#fff"/><path d="M65.6 33.8A19 19 0 0 1 65.6 58.2" stroke="#50abf7"/></g></svg>Страж</h1><small style="position:fixed;right:12px;bottom:0;padding-bottom:calc(8px + env(safe-area-inset-bottom, 0px));color:var(--mute)">версия 43</small><input id="search" type="search" placeholder="Поиск паролей" hidden><button type="button" id="gear" style="margin-left:auto" aria-label="Настройки" title="Настройки"><svg width="32" height="24" viewBox="0 0 32 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M23.7 9.9L26.9 10.5L26.9 13.5L23.7 14.1L22.9 16.0L24.8 18.6L22.6 20.8L20.0 18.9L18.1 19.7L17.5 22.9L14.5 22.9L13.9 19.7L12.0 18.9L9.4 20.8L7.2 18.6L9.1 16.0L8.3 14.1L5.1 13.5L5.1 10.5L8.3 9.9L9.1 8.0L7.2 5.4L9.4 3.2L12.0 5.1L13.9 4.3L14.5 1.1L17.5 1.1L18.1 4.3L20.0 5.1L22.6 3.2L24.8 5.4L22.9 8.0zM19.5 12a3.5 3.5 0 1 1-7 0a3.5 3.5 0 1 1 7 0z"/></svg></button></header>
 <div class="shell">
 <nav id="nav" hidden><button data-tab="vault">Аккаунты</button><button data-tab="check">Проверка паролей</button><button data-tab="settings">Настройки</button><button data-tab="admin" hidden="">Админ</button></nav>
 <main>
@@ -83,7 +83,7 @@ header>small{bottom:5.5rem!important}
 <p id="hint"></p>
 <form id="enter">
 <input id="email" type="email" placeholder="Электронная почта" autocomplete="username" required>
-<input id="code" placeholder="Код из письма" inputmode="numeric" autocomplete="one-time-code" hidden>
+<input id="code" placeholder="Код" inputmode="text" autocapitalize="off" autocomplete="one-time-code" hidden>
 <input enterkeyhint="go" id="master" type="password" placeholder="Мастер-пароль" autocomplete="off" required>
 <input id="again" type="password" placeholder="Повторите мастер-пароль" autocomplete="off">
 <button type="button" class="main" id="go"></button>
@@ -108,6 +108,12 @@ header>small{bottom:5.5rem!important}
 <div class="group" id="opts">
 <div class="opt"><div style="flex:1">Сменить мастер-пароль<input id="oldpw" type="password" placeholder="Текущий пароль" autocomplete="off"><input id="newpw" type="password" placeholder="Новый пароль" autocomplete="new-password"><input id="newpw2" type="password" placeholder="Повторите новый пароль" autocomplete="new-password"><button type="button" id="chpw">Сменить пароль</button></div></div>
 <div class="opt"><div style="flex:1">Ключ доступа<p>Ключ доступа позволяет входить в «Страж» по отпечатку, лицу или PIN вместо пароля. Ключи для других сайтов «Страж» не хранит.</p><p id="pkstate"></p><input id="pkpass" type="password" placeholder="Ваш пароль от «Стража»" autocomplete="off"><div class="row"><button type="button" class="main" id="pkadd">Создать ключ доступа</button><button type="button" id="pkdel">Отключить ключ доступа</button></div></div></div>
+<div class="opt"><div style="flex:1">Google Authenticator<small id="tfstate">Проверяю…</small>
+<div id="tfsetup" hidden><p>Отсканируйте QR-код в приложении (кнопка «+») и введите 6 цифр из него.</p><div id="tfqr" style="background:#fff;padding:12px;width:max-content;border-radius:8px"></div><p>Ключ для ручного ввода: <code id="tfkey" style="overflow-wrap:anywhere"></code><br><a id="tflink" style="color:var(--acc)">Открыть в приложении на этом телефоне</a></p></div>
+<div id="tfbackup" hidden><p><b>Сохраните резервные коды.</b> Они показываются один раз. Каждый заменяет код из приложения, если телефон потерян. Не храните их только в «Страже».</p><pre id="tfcodes"></pre></div>
+<input id="tfcode" placeholder="Код из приложения" autocomplete="one-time-code" autocapitalize="off" hidden>
+<div class="row"><button type="button" id="tfon" hidden>Подключить</button><button type="button" id="tfok" class="main" hidden>Подтвердить</button><button type="button" id="tfoff" hidden>Отключить</button></div></div></div>
+<div class="opt"><div>Тема<small>Как выглядит приложение на этом устройстве</small></div><select id="theme" aria-label="Тема"><option value="auto">Как в системе</option><option value="light">Светлая</option><option value="dark">Тёмная</option></select></div>
 <div class="opt"><div>Автоматическая блокировка<small>Блокировать после 5 минут бездействия</small></div><input type="checkbox" class="sw" id="al" aria-label="Автоматическая блокировка"></div>
 <div class="opt"><div>Блокировать при уходе со вкладки<small>Хранилище закроется, когда вы переключитесь на другую вкладку или свернёте окно</small></div><input type="checkbox" class="sw" id="hid" aria-label="Блокировать при уходе со вкладки"></div>
 <div class="opt"><div>Импорт паролей<small>Из CSV-файла Google Менеджера паролей. После импорта удалите этот файл</small></div><button type="button" id="csvbtn">Выбрать файл</button><input type="file" id="csv" accept=".csv" hidden></div>
@@ -123,6 +129,7 @@ header>small{bottom:5.5rem!important}
 </section>
 </main>
 </div>
+<script src="qr.js"></script>
 <script>
 const $=id=>document.getElementById(id), BASE='svyazka-vault';
 let KEY=BASE, reg=false, auth=null, rev=null, pass='';
@@ -161,7 +168,7 @@ async function save(next){
 }
 function gate(){
   const fresh=reg;$('go').hidden=!reg;$('code').hidden=true;$('code').value='';$('pkin').hidden=reg;$('pkpass').value='';$('mode').textContent=reg?'У меня уже есть учётная запись':'Зарегистрироваться';
-  $('gate').hidden=false;$('nav').hidden=$('search').hidden=$('vault').hidden=$('check').hidden=$('settings').hidden=$('admin').hidden=true;$('users').textContent='';document.querySelector('[data-tab=admin]').hidden=true;$('opts').hidden=true;
+  $('gate').hidden=false;$('nav').hidden=$('search').hidden=$('vault').hidden=$('check').hidden=$('settings').hidden=$('admin').hidden=true;$('users').textContent='';$('tfcodes').textContent=$('tfkey').textContent=$('tfqr').textContent=$('tfcode').value='';$('tfbackup').hidden=$('tfsetup').hidden=true;document.querySelector('[data-tab=admin]').hidden=true;$('opts').hidden=true;
   $('again').hidden=!fresh;$('again').required=fresh;
   $('go').textContent=fresh?'Создать хранилище':'Открыть';
   $('hint').textContent=fresh?'Регистрация: укажите почту и придумайте пароль не короче 9 символов. Восстановить его нельзя.':'Вход: введите почту и пароль. Всё откроется само.';
@@ -198,7 +205,7 @@ function el(tag,text,cls){const e=document.createElement(tag);e.textContent=text
 function tab(name){
   for(const t of ['vault','check','settings','admin'])$(t).hidden=t!==name;
   document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===name?'page':'false'));
-  closeForm();sel=null;render();if(name==='admin')loadUsers();if(name==='settings')pkShow();
+  closeForm();sel=null;render();if(name==='admin')loadUsers();if(name==='settings'){pkShow();tfShow()}
 }
 function row(i,note){
   const b=btn('',()=>{tab('vault');sel=i;render()});b.className='item';
@@ -449,18 +456,65 @@ async function authFor(mail,pw){
   const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode('strazh-auth:'+mail),iterations:600000,hash:'SHA-256'},base,256);
   return [...new Uint8Array(bits)].map(x=>x.toString(16).padStart(2,'0')).join('');
 }
+const darkQuery=matchMedia('(prefers-color-scheme: dark)');
+let theme='auto';try{theme=localStorage.getItem('strazh-theme')||'auto'}catch(e){}
+function applyTheme(){
+  if(theme==='light'||theme==='dark')document.documentElement.dataset.theme=theme;else delete document.documentElement.dataset.theme;
+  const dark=theme==='dark'||(theme!=='light'&&darkQuery.matches);
+  document.querySelector('meta[name=theme-color]').content=dark?'#1f1f1f':'#ffffff';
+}
+$('theme').value=['light','dark'].includes(theme)?theme:'auto';
+$('theme').onchange=()=>{theme=$('theme').value;try{localStorage.setItem('strazh-theme',theme)}catch(e){}applyTheme()};
+darkQuery.addEventListener('change',applyTheme);applyTheme();
+function tfSet(on){
+  $('tfstate').textContent=on?'Включён: на новых устройствах нужен код из приложения.':'Выключен: на новых устройствах код приходит на почту.';
+  $('tfsetup').hidden=true;$('tfkey').textContent='';$('tfqr').textContent='';$('tflink').removeAttribute('href');
+  $('tfon').hidden=on;$('tfok').hidden=true;$('tfoff').hidden=!on;$('tfcode').hidden=!on;$('tfcode').value='';
+}
+async function tfShow(){
+  $('tfbackup').hidden=true;$('tfcodes').textContent='';
+  $('tfstate').textContent='Проверяю…';$('tfon').hidden=$('tfoff').hidden=$('tfok').hidden=$('tfcode').hidden=$('tfsetup').hidden=true;
+  const r=await call('/totp','GET',undefined,'');
+  if(r.status===200)tfSet(r.data.on);else $('tfstate').textContent='Нет связи с сервером.';
+}
+$('tfon').onclick=async()=>{
+  say();const r=await call('/totp/setup','POST',undefined,'');
+  if(r.status!==200)return say('Не удалось начать подключение.');
+  const sec=r.data.secret,mail=KEY.replace('strazh-user:','');
+  const uri='otpauth://totp/'+encodeURIComponent('Страж:'+mail)+'?secret='+sec+'&issuer='+encodeURIComponent('Страж');
+  const q=qrcode(0,'M');q.addData(uri);q.make();
+  $('tfqr').innerHTML=q.createSvgTag(4,0);$('tfkey').textContent=sec;$('tflink').href=uri;
+  $('tfsetup').hidden=false;$('tfon').hidden=true;$('tfok').hidden=false;$('tfcode').hidden=false;$('tfcode').focus();
+};
+async function tfSend(path){
+  say();const r=await call(path,'POST',undefined,$('tfcode').value.replace(/\s/g,''));
+  if(r.status===200)return r;
+  say(r.status===429?'Слишком много попыток. Подождите 15 минут.':'Код не подошёл. Проверьте, что время на телефоне установлено автоматически.');
+}
+$('tfok').onclick=async()=>{const r=await tfSend('/totp/enable');if(!r)return;tfSet(true);$('tfcodes').textContent=r.data.backup.join('\n');$('tfbackup').hidden=false};
+$('tfoff').onclick=async()=>{if(await tfSend('/totp/disable')){tfSet(false);$('tfbackup').hidden=true}};
+(async()=>{
+  try{
+    const r=await fetch(API+'/tg/info',{cache:'no-store'}),d=await r.json();
+    if(!d.bot)return;
+    const a=document.createElement('a');a.href='https://t.me/'+d.bot+'?start=1';a.target='_blank';a.rel='noopener noreferrer';
+    a.textContent='Регистрация через Telegram';a.style.cssText='display:inline-block;margin:.75rem 0;color:var(--acc)';
+    $('gate').append(a);
+  }catch(e){}
+})();
 function deviceId(){
   let d='';try{d=localStorage.getItem('strazh-device')||''}catch(e){}
   if(!/^[0-9a-f]{64}$/.test(d)){d=[...crypto.getRandomValues(new Uint8Array(32))].map(b=>b.toString(16).padStart(2,'0')).join('');try{localStorage.setItem('strazh-device',d)}catch(e){}}
   return d;
 }
-async function call(path,method,body){
+async function call(path,method,body,code){
+  if(code===undefined)code=$('code').value.trim();
   try{
-    const r=await fetch(API+path,{method,headers:{...($('code').value.trim()&&{'X-Code':$('code').value.trim()}),'X-Device':deviceId(),'Content-Type':'application/json','X-Email':KEY.replace('strazh-user:',''),'X-Auth':auth},body:body&&JSON.stringify(body),cache:'no-store'});
+    const r=await fetch(API+path,{method,headers:{...(code&&{'X-Code':code}),'X-Device':deviceId(),'Content-Type':'application/json','X-Email':KEY.replace('strazh-user:',''),'X-Auth':auth},body:body&&JSON.stringify(body),cache:'no-store'});
     return {status:r.status,data:await r.json()};
   }catch(e){return {status:0,data:{}}}
 }
-const problem=s=>({0:'Нет связи с сервером.',401:'Неверная почта или пароль.',403:'Эту почту не добавили в список разрешённых.',410:'Код устарел. Нажмите «Зарегистрироваться» ещё раз.',422:'Неверный код из письма.',425:'Письмо уже отправлено. Подождите минуту.',502:'Не удалось отправить письмо.',409:'Эта почта уже зарегистрирована. Войдите.',429:'Слишком много попыток. Подождите 15 минут.'})[s]||'Ошибка сервера. Проверьте привязку базы DB.';
+const problem=s=>({0:'Нет связи с сервером.',401:'Неверная почта или пароль.',403:'Эту почту не добавили в список разрешённых.',410:'Код устарел. Нажмите «Зарегистрироваться» ещё раз.',422:'Неверный код.',425:'Письмо уже отправлено. Подождите минуту.',502:'Не удалось отправить письмо.',409:'Эта почта уже зарегистрирована. Войдите.',429:'Слишком много попыток. Подождите 15 минут.'})[s]||'Ошибка сервера. Проверьте привязку базы DB.';
 async function push(blob){
   if(rev===null){say('Нет связи с сервером: можно только смотреть записи.');return false}
   const r=await call('/vault','PUT',{vault:blob,rev});
@@ -488,7 +542,7 @@ $('enter').onsubmit=async e=>{
     let local=stored();
     const r=reg?await call($('code').hidden?'/register':'/confirm','POST'):await call('/vault','GET');
     if(r.status===202){$('code').hidden=false;$('go').disabled=false;return say('Мы отправили код на почту. Введите его и нажмите «Создать хранилище». Проверьте и папку «Спам».')}
-    if(!reg&&r.status===428){$('code').hidden=false;$('go').hidden=false;$('go').textContent='Подтвердить';$('go').disabled=false;auth=null;$('code').focus();return say('Это новое устройство. Мы отправили код на почту: введите его и нажмите «Подтвердить». Проверьте и папку «Спам».')}
+    if(!reg&&r.status===428){$('code').hidden=false;$('go').hidden=false;$('go').textContent='Подтвердить';$('go').disabled=false;auth=null;$('code').focus();if(r.data&&r.data.error==='totp')return say('Это новое устройство. Введите код из приложения Authenticator (или резервный код) и нажмите «Подтвердить».');return say('Это новое устройство. Мы отправили код на почту (для логина @t.me в Telegram): введите его и нажмите «Подтвердить».')}
     if(r.status===410){$('code').hidden=true;$('code').value=''}
     if(reg?r.status!==201:(r.status!==200&&!(r.status===0&&local))){
       say(problem(r.status)+(!reg&&r.status===401&&local?' Если запись создавалась только на этом устройстве, нажмите «Зарегистрироваться».':''));
