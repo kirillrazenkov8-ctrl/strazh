@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><title>Страж</title>
+<style>
+:root{color-scheme:light dark}
+body{width:320px;margin:0;padding:12px;font:14px system-ui,sans-serif}
+input,button{font:inherit;padding:8px 10px;border-radius:8px;border:1px solid #8886}
+input{display:block;width:100%;box-sizing:border-box;margin:0 0 8px}
+button{cursor:pointer}
+.item{border-top:1px solid #8884;padding:8px 0}
+.item b{display:block}
+.item small{opacity:.7}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+#msg{min-height:1.2em;color:#d9534f}
+[hidden]{display:none!important}
+</style></head><body>
+<form id="login">
+<input id="email" type="email" placeholder="Почта или логин @t.me" required>
+<input id="master" type="password" placeholder="Мастер-пароль" required>
+<input id="code" placeholder="Код подтверждения" autocomplete="off" hidden>
+<button id="go">Войти</button>
+</form>
+<div id="main" hidden>
+<input id="search" type="search" placeholder="Поиск">
+<div id="list"></div>
+<div class="row"><button type="button" id="lock">Заблокировать</button></div>
+</div>
+<p id="msg" role="status"></p>
+<script src="popup.js"></script>
+</body></html>

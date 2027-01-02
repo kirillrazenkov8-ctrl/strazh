@@ -10,7 +10,7 @@ const ADMIN = 'you@example.com';
 const cors = {
   'Access-Control-Allow-Origin': SITE,
   'Access-Control-Allow-Methods': 'GET,POST,PUT,OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type,X-Email,X-Auth,X-Code,X-Device',
+  'Access-Control-Allow-Headers': 'Content-Type,X-Email,X-Auth,X-Code,X-Device,X-Captcha',
 };
 const reply = (body, status = 200) =>
   Response.json(body, { status, headers: { ...cors, 'Cache-Control': 'no-store' } });
@@ -92,8 +92,10 @@ export default {
       expires INTEGER NOT NULL, tries INTEGER NOT NULL DEFAULT 0)`).run();
 
     await env.DB.prepare('CREATE TABLE IF NOT EXISTS mails (id TEXT PRIMARY KEY, n INTEGER NOT NULL)').run();
+    await env.DB.prepare('CREATE TABLE IF NOT EXISTS history (email TEXT NOT NULL, rev INTEGER NOT NULL, vault TEXT NOT NULL, saved INTEGER NOT NULL, PRIMARY KEY (email, rev))').run();
 
     await env.DB.prepare('CREATE TABLE IF NOT EXISTS devices (email TEXT NOT NULL, device TEXT NOT NULL, PRIMARY KEY (email, device))').run();
+    await env.DB.prepare('CREATE TABLE IF NOT EXISTS device_info (email TEXT NOT NULL, device TEXT NOT NULL, name TEXT NOT NULL, added INTEGER NOT NULL, seen INTEGER NOT NULL, PRIMARY KEY (email, device))').run();
     await env.DB.prepare(`CREATE TABLE IF NOT EXISTS otp (
       email TEXT PRIMARY KEY, device TEXT NOT NULL, code TEXT NOT NULL,
       expires INTEGER NOT NULL, tries INTEGER NOT NULL DEFAULT 0)`).run();
@@ -146,21 +148,65 @@ export default {
       return reply({ error: 'denied' }, status);
     };
 
+    const entry = (path === '/register' || path === '/confirm') && request.method === 'POST';
+    // общий лимит на аккаунт для незнакомых устройств: подбор с разных IP упирается в него
+    const acc = await sha256('acc|' + email);
+    if (!entry) {
+      const known = user && await env.DB.prepare('SELECT 1 AS x FROM devices WHERE email = ? AND device = ?')
+        .bind(email, await sha256(request.headers.get('X-Device') || '')).first();
+      if (!known) {
+        const t = await env.DB.prepare(`INSERT INTO attempts (id, fails, locked) VALUES (?, 1, 0)
+          ON CONFLICT(id) DO UPDATE SET fails = CASE WHEN locked > ? THEN fails ELSE fails + 1 END
+          RETURNING fails, locked`).bind(acc, now).first();
+        if (t.locked > now) return reply({ error: 'locked' }, 429);
+        if (t.fails > 20) {
+          await env.DB.prepare('UPDATE attempts SET fails = 0, locked = ? WHERE id = ?').bind(now + 3600000, acc).run();
+          return reply({ error: 'locked' }, 429);
+        }
+      }
+    }
+
     if ((path === '/register' || path === '/confirm') && request.method === 'POST') {
       // регистрация открыта всем; один адрес за раз, без запятых и пробелов
       if (email.length > 100 || !/^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/.test(email)) return fail(403);
       // разрешённый адрес при регистрации не считается неудачной попыткой входа
       await env.DB.prepare('UPDATE attempts SET fails = fails - 1 WHERE id = ? AND fails > 0').bind(id).run();
-      if (user) return reply({ error: 'exists' }, 409);
+      // IPv6 считается по сети /64, иначе один человек получает бесконечно много адресов
+      let ip = request.headers.get('CF-Connecting-IP') || '';
+      if (ip.includes(':') && !ip.includes('.')) {
+        const [head, tail] = ip.split('::');
+        const a = head ? head.split(':') : [], b = tail ? tail.split(':') : [];
+        ip = [...a, ...Array(Math.max(0, 8 - a.length - b.length)).fill('0'), ...b].slice(0, 4).map(x => parseInt(x, 16).toString(16)).join(':');
+      }
+      const net = await sha256(ip);
+      // ответ «уже зарегистрирован» можно получить не больше 10 раз в сутки с одной сети
+      const probe = 'probe|' + net + '|' + new Date().toISOString().slice(0, 10);
+      const seen = await env.DB.prepare('SELECT n FROM mails WHERE id = ?').bind(probe).first();
+      if (seen && seen.n >= 10) return reply({ error: 'limit' }, 429);
+      if (user) {
+        await env.DB.prepare('INSERT INTO mails (id, n) VALUES (?, 1) ON CONFLICT(id) DO UPDATE SET n = n + 1').bind(probe).run();
+        return reply({ error: 'exists' }, 409);
+      }
       const p = await env.DB.prepare('SELECT * FROM pending WHERE email = ?').bind(email).first();
 
       if (path === '/register') {
         // новое письмо не чаще раза в минуту
         if (p && p.expires - 540000 > Date.now()) return reply({ error: 'wait' }, 425);
         // не больше 5 писем о регистрации в сутки с одного адреса в сети и 40 на всех
+        // капча становится обязательной после первой успешной проверки, то есть когда новое приложение уже на сайте
+        if (env.TURNSTILE_SECRET) {
+          const token = request.headers.get('X-Captcha') || '';
+          const on = await env.DB.prepare("SELECT 1 AS x FROM mails WHERE id = 'captcha|on'").first();
+          if (token) {
+            const form = new URLSearchParams({ secret: env.TURNSTILE_SECRET, response: token });
+            const check = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body: form })
+              .then(r => r.json()).catch(() => ({}));
+            if (check.success !== true) return reply({ error: 'captcha' }, 403);
+            if (!on) await env.DB.prepare("INSERT OR IGNORE INTO mails (id, n) VALUES ('captcha|on', 1)").run();
+          } else if (on) return reply({ error: 'captcha' }, 403);
+        }
         const today = new Date().toISOString().slice(0, 10);
-        const net = await sha256(request.headers.get('CF-Connecting-IP') || '');
-        for (const [key, max] of [['ip|' + net + '|' + today, 5], ['all|' + today, 40]]) {
+        for (const [key, max] of [['ip|' + net + '|' + today, 3], email.endsWith('@t.me') ? ['tg|' + today, 200] : ['all|' + today, 40]]) {
           const c = await env.DB.prepare(`INSERT INTO mails (id, n) VALUES (?, 1)
             ON CONFLICT(id) DO UPDATE SET n = n + 1 RETURNING n`).bind(key).first();
           if (c.n > max) return reply({ error: 'limit' }, 429);
@@ -192,7 +238,7 @@ export default {
     }
 
     if (!user || user.auth !== hash) return fail(401);
-    await env.DB.prepare('DELETE FROM attempts WHERE id = ?').bind(id).run();
+    await env.DB.prepare('DELETE FROM attempts WHERE id = ? OR id = ?').bind(id, acc).run();
 
     // вход с нового устройства подтверждается кодом из письма
     const raw = request.headers.get('X-Device') || '';
@@ -231,6 +277,35 @@ export default {
         }
         return reply({ error: 'device' }, 428);
       }
+    }
+
+    // название устройства берётся из браузера; адрес в сети не сохраняется
+    const ua = request.headers.get('User-Agent') || '';
+    const os = [['Android', /Android/], ['iPhone', /iPhone|iPad/], ['Windows', /Windows/], ['Mac', /Mac OS/], ['Linux', /Linux/]].find(x => x[1].test(ua));
+    const br = [['Edge', /Edg\//], ['Яндекс Браузер', /YaBrowser/], ['Opera', /OPR\//], ['Firefox', /Firefox\//], ['Chrome', /Chrome\//], ['Safari', /Safari\//]].find(x => x[1].test(ua));
+    const name = (request.headers.get('X-Client') === 'ext' ? 'Расширение: ' : '') + ([os?.[0], br?.[0]].filter(Boolean).join(', ') || 'Неизвестное устройство');
+    await env.DB.prepare('INSERT INTO device_info (email, device, name, added, seen) VALUES (?, ?, ?, ?, ?) ON CONFLICT(email, device) DO UPDATE SET name = excluded.name, seen = excluded.seen')
+      .bind(email, device, name, now, now).run();
+
+    if (path === '/devices' && request.method === 'GET') {
+      const { results } = await env.DB.prepare('SELECT d.device AS id, i.name, i.added, i.seen FROM devices d LEFT JOIN device_info i ON i.email = d.email AND i.device = d.device WHERE d.email = ?').bind(email).all();
+      return reply({ list: results.map(x => ({ ...x, current: x.id === device })) });
+    }
+
+    if (path === '/devices/revoke' && request.method === 'POST') {
+      const target = String((await request.json().catch(() => null))?.id || '');
+      if (!/^[0-9a-f]{64}$/.test(target) || target === device) return reply({ error: 'bad_request' }, 400);
+      for (const table of ['devices', 'device_info', 'otp'])
+        await env.DB.prepare('DELETE FROM ' + table + ' WHERE email = ? AND device = ?').bind(email, target).run();
+      return reply({ ok: true });
+    }
+
+    if (path === '/account/delete' && request.method === 'POST') {
+      // аккаунт администратора удалить нельзя, иначе его адрес освободится
+      if (email === ADMIN) return reply({ error: 'forbidden' }, 403);
+      for (const table of ['users', 'pending', 'devices', 'device_info', 'otp', 'totp', 'history'])
+        await env.DB.prepare('DELETE FROM ' + table + ' WHERE email = ?').bind(email).run();
+      return reply({ ok: true });
     }
 
     if (path === '/totp' && request.method === 'GET') return reply({ on: !!(second && second.enabled) });
@@ -275,7 +350,10 @@ export default {
         await env.DB.prepare('DELETE FROM users WHERE email = ?').bind(target).run();
         await env.DB.prepare('DELETE FROM pending WHERE email = ?').bind(target).run();
         await env.DB.prepare('DELETE FROM devices WHERE email = ?').bind(target).run();
+        await env.DB.prepare('DELETE FROM otp WHERE email = ?').bind(target).run();
         await env.DB.prepare('DELETE FROM totp WHERE email = ?').bind(target).run();
+        await env.DB.prepare('DELETE FROM history WHERE email = ?').bind(target).run();
+        await env.DB.prepare('DELETE FROM device_info WHERE email = ?').bind(target).run();
         return reply({ ok: true });
       }
 
@@ -295,18 +373,38 @@ export default {
         .bind(await sha256(next), vault, email, rev).run();
       // после смены пароля остальные устройства подтверждаются заново
       if (r.meta.changes) await env.DB.prepare('DELETE FROM devices WHERE email = ? AND device != ?').bind(email, device).run();
+      // старые копии зашифрованы прежним паролем, поэтому удаляются
+      if (r.meta.changes) await env.DB.prepare('DELETE FROM history WHERE email = ?').bind(email).run();
       return r.meta.changes ? reply({ rev: rev + 1 }) : reply({ error: 'conflict' }, 409);
+    }
+
+    if (path === '/history' && request.method === 'GET') {
+      const want = new URL(request.url).searchParams.get('rev');
+      if (want !== null) {
+        const row = await env.DB.prepare('SELECT vault FROM history WHERE email = ? AND rev = ?').bind(email, Number(want)).first();
+        return row ? reply({ vault: row.vault }) : reply({ error: 'not_found' }, 404);
+      }
+      const { results } = await env.DB.prepare('SELECT rev, saved FROM history WHERE email = ? ORDER BY rev DESC').bind(email).all();
+      return reply({ list: results });
     }
 
     if (path === '/vault' && request.method === 'GET') return reply({ vault: user.vault, rev: user.rev });
 
     if (path === '/vault' && request.method === 'PUT') {
-      const { vault, rev } = (await request.json().catch(() => null)) || {};
+      const { vault, rev, keep } = (await request.json().catch(() => null)) || {};
       if (typeof vault !== 'string' || vault.length > 500000 || !Number.isInteger(rev))
         return reply({ error: 'bad_request' }, 400);
       // запись проходит, только если на сервере нет более новой версии
       const r = await env.DB.prepare('UPDATE users SET vault = ?, rev = rev + 1 WHERE email = ? AND rev = ?')
         .bind(vault, email, rev).run();
+      if (r.meta.changes && keep !== true) {
+        // без keep (удаление всех данных или старая версия приложения) история стирается
+        await env.DB.prepare('DELETE FROM history WHERE email = ?').bind(email).run();
+      } else if (r.meta.changes && user.vault && user.rev === rev) {
+        // в истории остаются 10 прошлых копий, все зашифрованы на устройстве
+        await env.DB.prepare('INSERT OR REPLACE INTO history (email, rev, vault, saved) VALUES (?, ?, ?, ?)').bind(email, rev, user.vault, now).run();
+        await env.DB.prepare('DELETE FROM history WHERE email = ? AND rev <= ?').bind(email, rev - 10).run();
+      }
       return r.meta.changes ? reply({ rev: rev + 1 }) : reply({ error: 'conflict' }, 409);
     }
     return reply({ error: 'not_found' }, 404);

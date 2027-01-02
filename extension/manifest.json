@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "Страж",
+  "version": "1.0",
+  "description": "Подставляет логины и пароли из «Стража» по нажатию.",
+  "action": { "default_popup": "popup.html", "default_icon": "icon.png" },
+  "icons": { "192": "icon.png" },
+  "permissions": ["activeTab", "scripting", "storage"],
+  "host_permissions": ["https://strazh-api.YOUR-SUBDOMAIN.workers.dev/*"]
+}
