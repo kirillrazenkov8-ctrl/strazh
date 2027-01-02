@@ -94,6 +94,7 @@ export default {
     await env.DB.prepare('CREATE TABLE IF NOT EXISTS mails (id TEXT PRIMARY KEY, n INTEGER NOT NULL)').run();
     await env.DB.prepare('CREATE TABLE IF NOT EXISTS history (email TEXT NOT NULL, rev INTEGER NOT NULL, vault TEXT NOT NULL, saved INTEGER NOT NULL, PRIMARY KEY (email, rev))').run();
 
+    await env.DB.prepare('CREATE TABLE IF NOT EXISTS shares (id TEXT PRIMARY KEY, email TEXT NOT NULL, data TEXT NOT NULL, expires INTEGER NOT NULL)').run();
     await env.DB.prepare('CREATE TABLE IF NOT EXISTS devices (email TEXT NOT NULL, device TEXT NOT NULL, PRIMARY KEY (email, device))').run();
     await env.DB.prepare('CREATE TABLE IF NOT EXISTS device_info (email TEXT NOT NULL, device TEXT NOT NULL, name TEXT NOT NULL, added INTEGER NOT NULL, seen INTEGER NOT NULL, PRIMARY KEY (email, device))').run();
     await env.DB.prepare(`CREATE TABLE IF NOT EXISTS otp (
@@ -107,6 +108,15 @@ export default {
 
     const path = new URL(request.url).pathname;
     if (path === '/') return reply({ ok: true });
+
+    // одноразовая ссылка: сервер хранит только зашифрованные данные, ключ есть лишь в самой ссылке
+    if (path === '/share/open' && request.method === 'POST') {
+      const sid = String((await request.json().catch(() => null))?.id || '');
+      if (!/^[0-9a-f]{32}$/.test(sid)) return reply({ error: 'bad_request' }, 400);
+      // удаление и чтение одним запросом, поэтому открыть можно только один раз
+      const row = await env.DB.prepare('DELETE FROM shares WHERE id = ? RETURNING data, expires').bind(sid).first();
+      return row && row.expires > Date.now() ? reply({ data: row.data }) : reply({ error: 'gone' }, 404);
+    }
 
     if (path.startsWith('/tg')) {
       if (!env.TG_TOKEN) return reply({ error: 'off' }, 404);
@@ -287,6 +297,22 @@ export default {
     await env.DB.prepare('INSERT INTO device_info (email, device, name, added, seen) VALUES (?, ?, ?, ?, ?) ON CONFLICT(email, device) DO UPDATE SET name = excluded.name, seen = excluded.seen')
       .bind(email, device, name, now, now).run();
 
+    // о входе с нового устройства аккаунты Telegram получают сообщение
+    if (!known && email.endsWith('@t.me') && env.TG_TOKEN)
+      await tg(env, 'sendMessage', { chat_id: email.slice(0, -5), text: 'Новый вход в «Страж»: ' + name + '.\nЕсли это не вы, откройте «Настройки → Устройства», отключите его и смените мастер-пароль.' }).catch(() => {});
+
+    if (path === '/share' && request.method === 'POST') {
+      const data = (await request.json().catch(() => null))?.data;
+      if (typeof data !== 'string' || !data || data.length > 8000) return reply({ error: 'bad_request' }, 400);
+      const c = await env.DB.prepare('INSERT INTO mails (id, n) VALUES (?, 1) ON CONFLICT(id) DO UPDATE SET n = n + 1 RETURNING n')
+        .bind('share|' + email + '|' + new Date().toISOString().slice(0, 10)).first();
+      if (c.n > 20) return reply({ error: 'limit' }, 429);
+      const sid = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
+      await env.DB.prepare('DELETE FROM shares WHERE expires < ?').bind(now).run();
+      await env.DB.prepare('INSERT INTO shares (id, email, data, expires) VALUES (?, ?, ?, ?)').bind(sid, email, data, now + 86400000).run();
+      return reply({ id: sid });
+    }
+
     if (path === '/devices' && request.method === 'GET') {
       const { results } = await env.DB.prepare('SELECT d.device AS id, i.name, i.added, i.seen FROM devices d LEFT JOIN device_info i ON i.email = d.email AND i.device = d.device WHERE d.email = ?').bind(email).all();
       return reply({ list: results.map(x => ({ ...x, current: x.id === device })) });
@@ -303,7 +329,7 @@ export default {
     if (path === '/account/delete' && request.method === 'POST') {
       // аккаунт администратора удалить нельзя, иначе его адрес освободится
       if (email === ADMIN) return reply({ error: 'forbidden' }, 403);
-      for (const table of ['users', 'pending', 'devices', 'device_info', 'otp', 'totp', 'history'])
+      for (const table of ['users', 'pending', 'devices', 'device_info', 'otp', 'totp', 'history', 'shares'])
         await env.DB.prepare('DELETE FROM ' + table + ' WHERE email = ?').bind(email).run();
       return reply({ ok: true });
     }
@@ -354,6 +380,7 @@ export default {
         await env.DB.prepare('DELETE FROM totp WHERE email = ?').bind(target).run();
         await env.DB.prepare('DELETE FROM history WHERE email = ?').bind(target).run();
         await env.DB.prepare('DELETE FROM device_info WHERE email = ?').bind(target).run();
+        await env.DB.prepare('DELETE FROM shares WHERE email = ?').bind(target).run();
         return reply({ ok: true });
       }
 

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Страж",
-  "version": "1.0",
+  "version": "1.1",
   "description": "Подставляет логины и пароли из «Стража» по нажатию.",
   "action": { "default_popup": "popup.html", "default_icon": "icon.png" },
   "icons": { "192": "icon.png" },

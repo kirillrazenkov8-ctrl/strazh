@@ -22,7 +22,8 @@ button{cursor:pointer}
 <div id="main" hidden>
 <input id="search" type="search" placeholder="Поиск">
 <div id="list"></div>
-<div class="row"><button type="button" id="lock">Заблокировать</button></div>
+<form id="newform" hidden><input id="nsite" required placeholder="Сайт"><input id="nuser" placeholder="Логин" autocomplete="off"><input id="npass" type="password" required placeholder="Пароль"><button id="nsave">Сохранить в «Страж»</button></form>
+<div class="row"><button type="button" id="grab">Сохранить с этой страницы</button><button type="button" id="lock">Заблокировать</button></div>
 </div>
 <p id="msg" role="status"></p>
 <script src="popup.js"></script>
